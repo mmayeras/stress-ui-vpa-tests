@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+nameSuffix: "-2"
+
+labels:
+  - includeSelectors: true
+    includeTemplates: true
+    pairs:
+      app: stress-ui-2

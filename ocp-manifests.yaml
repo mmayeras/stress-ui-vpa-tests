@@ -1,0 +1,132 @@
+---
+# Tune INIT_TYPE to: none | cpu | ram | both
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stress-ui-config
+  namespace: mmayeras
+  labels:
+    app: stress-ui
+data:
+  INIT_TYPE: "both"        # none | cpu | ram | both
+  INIT_CPU_THREADS: "4"    # number of CPU worker threads at startup
+  INIT_RAM_MB: "512"       # MB to allocate at startup
+  INIT_DURATION: "120"     # seconds before auto-stop (0 = unlimited)
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stress-ui
+  namespace: mmayeras
+  labels:
+    app: stress-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stress-ui
+  template:
+    metadata:
+      labels:
+        app: stress-ui
+    spec:
+      containers:
+      - name: stress-ui
+        image: quay.io/rh_ee_mmayeras/stress-ui:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: stress-ui-config
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        resizePolicy:
+        - resourceName: cpu
+          restartPolicy: NotRequired
+        - resourceName: memory
+          restartPolicy: NotRequired
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stress-ui
+  namespace: mmayeras
+  labels:
+    app: stress-ui
+spec:
+  selector:
+    app: stress-ui
+  ports:
+  - port: 8080
+    targetPort: 8080
+    protocol: TCP
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: stress-ui
+  namespace: mmayeras
+  labels:
+    app: stress-ui
+spec:
+  to:
+    kind: Service
+    name: stress-ui
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+---
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: stress-ui
+  namespace: mmayeras
+  labels:
+    app: stress-ui
+spec:
+  resourcePolicy:
+    containerPolicies:
+    - containerName: stress-ui
+      controlledResources:
+      - cpu
+      - memory
+      maxAllowed:
+        cpu: "2"
+        memory: 512Mi
+      minAllowed:
+        cpu: 500m
+        memory: 64Mi
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: stress-ui
+  updatePolicy:
+    updateMode: InPlaceOrRecreate

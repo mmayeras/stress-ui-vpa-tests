@@ -1,0 +1,9 @@
+# Root: build base (deploys as "stress-ui" with no suffix).
+# For multiple instances, build an overlay instead:
+#   kustomize build overlays/stress-ui-1   -> stress-ui-1, stress-ui-config-1, ...
+#   kustomize build overlays/stress-ui-2   -> stress-ui-2, stress-ui-config-2, ...
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - base

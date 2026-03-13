@@ -1,0 +1,17 @@
+# Example overlay for instance "stress-ui-1".
+# To deploy stress-ui-2, stress-ui-3, etc.:
+#   - Copy this overlay to overlays/stress-ui-N and set nameSuffix to "-N" and labels.app to "stress-ui-N"
+#   - Or use: kustomize edit set namesuffix -N  and  kustomize edit add label app:stress-ui-N
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+nameSuffix: "-1"
+
+labels:
+  - includeSelectors: true
+    includeTemplates: true
+    pairs:
+      app: stress-ui-1
